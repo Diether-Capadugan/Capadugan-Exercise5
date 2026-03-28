@@ -2,153 +2,105 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Controller, useForm } from "react-hook-form";
-import {
-  Dimensions,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useTheme, useUser } from "../context/ThemeContext";
+
+interface LoginFormData {
+  email: string;
+  password: string;
+}
 
 export default function LoginScreen() {
   const router = useRouter();
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm();
+  const { theme } = useTheme();
+  const { setUser } = useUser();
+  const { control, handleSubmit, formState: { errors } } = useForm<LoginFormData>();
 
-  const onSubmit = (data: any) => router.replace("/HomeScreen");
+  const onSubmit = (data: LoginFormData) => {
+    setUser({ email: data.email, firstName: "", lastName: "", photo: null });
+    router.replace("/HomeScreen");
+  };
 
   return (
-    <LinearGradient colors={["#000814", "#001D3D"]} style={styles.background}>
-      <View style={styles.glassCard}>
-        <Text style={styles.header}>Welcome</Text>
-        <Text style={styles.subHeader}>Log in to your account</Text>
+    <LinearGradient colors={theme.background} style={styles.background}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.kav}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <Text style={[styles.header, { color: theme.text }]}>Welcome</Text>
+            <Text style={[styles.sub, { color: theme.subText }]}>Log in to your account</Text>
 
-        <Controller
-          control={control}
-          name="email"
-          rules={{ required: "Email is required" }}
-          render={({ field: { onChange, value } }) => (
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              placeholderTextColor="#aaa"
-              onChangeText={onChange}
-              value={value}
+            <Controller
+              control={control}
+              name="email"
+              rules={{
+                required: "Email is required",
+                pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email" },
+              }}
+              render={({ field: { onChange, value } }) => (
+                <TextInput
+                  style={[styles.input, { backgroundColor: theme.input, borderColor: errors.email ? "#FF4D4D" : theme.inputBorder, color: theme.text }]}
+                  placeholder="Email"
+                  placeholderTextColor={theme.placeholderText}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  onChangeText={onChange}
+                  value={value}
+                />
+              )}
             />
-          )}
-        />
+            {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
 
-        <Controller
-          control={control}
-          name="password"
-          rules={{ required: "Password is required" }}
-          render={({ field: { onChange, value } }) => (
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              placeholderTextColor="#aaa"
-              secureTextEntry
-              onChangeText={onChange}
-              value={value}
+            <Controller
+              control={control}
+              name="password"
+              rules={{ required: "Password is required" }}
+              render={({ field: { onChange, value } }) => (
+                <TextInput
+                  style={[styles.input, { backgroundColor: theme.input, borderColor: errors.password ? "#FF4D4D" : theme.inputBorder, color: theme.text }]}
+                  placeholder="Password"
+                  placeholderTextColor={theme.placeholderText}
+                  secureTextEntry
+                  onChangeText={onChange}
+                  value={value}
+                />
+              )}
             />
-          )}
-        />
+            {errors.password && <Text style={styles.error}>{errors.password.message}</Text>}
 
-        <TouchableOpacity
-          style={styles.button}
-          onPress={handleSubmit(onSubmit)}
-        >
-          <Text style={styles.buttonText}>Sign In</Text>
-        </TouchableOpacity>
+            <TouchableOpacity style={[styles.btn, { backgroundColor: theme.buttonBg }]} onPress={handleSubmit(onSubmit)}>
+              <Text style={[styles.btnText, { color: theme.buttonText }]}>Sign In</Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => router.push("/RegisterScreen")}>
-          <Text style={styles.linkText}>
-            New here?{" "}
-            <Text style={{ color: "#007AFF", fontWeight: "bold" }}>
-              Create Account
-            </Text>
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <TouchableOpacity onPress={() => router.push("/RegisterScreen")}>
+              <Text style={[styles.link, { color: theme.subText }]}>
+                New here?{" "}
+                <Text style={{ color: theme.accent, fontWeight: "bold" }}>Create Account</Text>
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  glassCard: {
-    width: Dimensions.get("window").width * 0.88,
-    padding: 25,
+  background: { flex: 1 },
+  kav: { flex: 1 },
+  scroll: { flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 24 },
+  card: {
+    width: "100%",
+    maxWidth: 480,
+    padding: "7%",
     borderRadius: 28,
-    backgroundColor: "rgba(255, 255, 255, 0.07)", // Ultra-thin glass
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.15)",
     alignItems: "center",
   },
-  header: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: "#fff",
-    marginBottom: 5,
-  },
-  subHeader: {
-    fontSize: 15,
-    color: "#aaa",
-    textAlign: "center",
-    marginBottom: 25,
-    fontWeight: "300",
-  },
-  input: {
-    width: "100%",
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    padding: 16,
-    borderRadius: 15,
-    color: "#fff",
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
-  },
-  button: {
-    width: "100%",
-    backgroundColor: "#007AFF",
-    padding: 18,
-    borderRadius: 15,
-    marginTop: 10,
-    alignItems: "center",
-  },
-  buttonText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
-  linkText: { color: "#888", marginTop: 20, fontSize: 14 },
-  photoPicker: { marginBottom: 20 },
-  photoPlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.3)",
-    borderStyle: "dashed",
-  },
-  photo: { width: 100, height: 100, borderRadius: 50 },
-  welcomeText: {
-    color: "#fff",
-    fontSize: 20,
-    marginVertical: 10,
-    fontWeight: "600",
-  },
-  divider: {
-    width: "100%",
-    height: 1,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    marginVertical: 15,
-  },
+  header: { fontSize: 30, fontWeight: "900", marginBottom: 6 },
+  sub: { fontSize: 14, textAlign: "center", marginBottom: 24, fontWeight: "300" },
+  input: { width: "100%", paddingHorizontal: 16, paddingVertical: 18, borderRadius: 10, marginBottom: 6, borderWidth: 1, fontSize: 15 },
+  error: { alignSelf: "flex-start", color: "#FF4D4D", fontSize: 12, marginBottom: 16, marginLeft: 2 },
+  btn: { width: "100%", paddingVertical: 18, borderRadius: 10, marginTop: 16, alignItems: "center" },
+  btnText: { fontWeight: "bold", fontSize: 16 },
+  link: { marginTop: 20, fontSize: 14 },
 });

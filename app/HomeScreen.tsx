@@ -1,138 +1,164 @@
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import React from "react";
-import {
-    Dimensions,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
-
-const { width } = Dimensions.get("window");
+import { useNavigation, useRouter } from "expo-router";
+import React, { useLayoutEffect } from "react";
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useTheme, useUser } from "../context/ThemeContext";
 
 export default function HomeScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
+  const { theme } = useTheme();
+  const { user, clearUser } = useUser();
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerStyle: { backgroundColor: theme.background[0] },
+      headerTintColor: theme.headerTint,
+    });
+  }, [theme]);
+
+  const initials =
+    user?.firstName && user?.lastName
+      ? `${user.firstName[0]}${user.lastName[0]}`.toUpperCase()
+      : user?.email?.[0]?.toUpperCase() ?? "?";
+
+  const handleSignOut = () => {
+    clearUser();
+    router.replace("/");
+  };
 
   return (
-    <LinearGradient
-      colors={["#000814", "#001D3D", "#003566"]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.background}
-    >
-      <View style={styles.glassCard}>
-        <Text style={styles.surpriseTitle}>The Wait is Over!</Text>
+    <LinearGradient colors={theme.background} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.background}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
 
-        <Text style={styles.welcomeHero}>
-          Welcome to the <Text style={styles.highlightText}>Future.</Text>
-        </Text>
+        {/* Profile Card */}
+        <View style={[styles.profileCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
 
-        <View style={styles.glowDivider} />
+          {/* Avatar */}
+          <View style={styles.avatarWrapper}>
+            {user?.photo ? (
+              <Image source={{ uri: user.photo }} style={styles.avatar} />
+            ) : (
+              <LinearGradient colors={["#007AFF", "#0055CC"]} style={styles.avatarFallback}>
+                <Text style={styles.initials}>{initials}</Text>
+              </LinearGradient>
+            )}
+            <View style={[styles.onlineDot, { borderColor: theme.background[0] }]} />
+          </View>
 
-        <Text style={styles.description}>
-          We’ve prepared something special just for you. Your journey into the
-          ultimate dark workspace begins now. Are you ready for what's next?
-        </Text>
+          {/* Name & Email */}
+          {user?.firstName ? (
+            <Text style={[styles.fullName, { color: theme.text }]}>
+              {user.firstName} {user.lastName}
+            </Text>
+          ) : (
+            <Text style={[styles.fullName, { color: theme.text }]}>Welcome!</Text>
+          )}
+          <Text style={[styles.email, { color: theme.subText }]}>{user?.email ?? ""}</Text>
 
-        <TouchableOpacity
-          style={styles.exploreButton}
-          onPress={() => console.log("Explore pressed")}
-        >
-          <Text style={styles.buttonText}>Start Exploring</Text>
+          {/* Divider */}
+          <View style={[styles.divider, { backgroundColor: theme.cardBorder }]} />
+
+          {/* Info Rows */}
+          <View style={styles.infoGrid}>
+            <InfoRow icon="person-outline" label="First Name" value={user?.firstName || "—"} theme={theme} />
+            <InfoRow icon="person-outline" label="Last Name" value={user?.lastName || "—"} theme={theme} />
+            <InfoRow icon="mail-outline" label="Email" value={user?.email || "—"} theme={theme} />
+            <InfoRow icon="shield-checkmark-outline" label="Account Status" value="Active" theme={theme} accent />
+          </View>
+        </View>
+
+        {/* Sign Out */}
+        <TouchableOpacity style={[styles.signOutBtn, { borderColor: theme.cardBorder }]} onPress={handleSignOut}>
+          <Ionicons name="log-out-outline" size={18} color="#FF4D4D" />
+          <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.logoutLink}
-          onPress={() => router.replace("/")}
-        >
-          <Text style={styles.logoutText}>Sign Out</Text>
-        </TouchableOpacity>
-      </View>
+      </ScrollView>
     </LinearGradient>
   );
 }
 
+function InfoRow({ icon, label, value, theme, accent }: {
+  icon: any; label: string; value: string; theme: any; accent?: boolean;
+}) {
+  return (
+    <View style={[styles.infoRow, { borderBottomColor: theme.cardBorder }]}>
+      <View style={styles.infoLeft}>
+        <Ionicons name={icon} size={16} color={theme.subText} style={{ marginRight: 8 }} />
+        <Text style={[styles.infoLabel, { color: theme.subText }]}>{label}</Text>
+      </View>
+      <Text style={[styles.infoValue, { color: accent ? "#34C759" : theme.text }]}>{value}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
+  background: { flex: 1 },
+  scroll: { flexGrow: 1, alignItems: "center", padding: 24, paddingBottom: 40 },
+
+  profileCard: {
+    width: "100%",
+    maxWidth: 480,
+    borderRadius: 28,
+    borderWidth: 1,
+    padding: "7%",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+
+  avatarWrapper: { position: "relative", marginBottom: 16 },
+  avatar: { width: 100, height: 100, borderRadius: 50 },
+  avatarFallback: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     justifyContent: "center",
     alignItems: "center",
   },
-  glassCard: {
-    width: width * 0.9,
-    padding: 30,
-    borderRadius: 35,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
-    borderWidth: 1.5,
-    borderColor: "rgba(255, 255, 255, 0.12)",
-    alignItems: "center",
+  initials: { fontSize: 36, fontWeight: "800", color: "#fff" },
+  onlineDot: {
+    position: "absolute",
+    bottom: 4,
+    right: 4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#34C759",
+    borderWidth: 2,
+  },
 
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.5,
-    shadowRadius: 30,
-    elevation: 10,
-  },
-  surpriseTitle: {
-    fontSize: 14,
-    textTransform: "uppercase",
-    letterSpacing: 4,
-    color: "#00B4D8",
-    fontWeight: "700",
-    marginBottom: 10,
-  },
-  welcomeHero: {
-    fontSize: 42,
-    fontWeight: "900",
-    color: "#fff",
-    textAlign: "center",
-    lineHeight: 48,
-  },
-  highlightText: {
-    color: "#007AFF",
-  },
-  glowDivider: {
-    width: 60,
-    height: 4,
-    backgroundColor: "#007AFF",
-    borderRadius: 2,
-    marginVertical: 25,
-    shadowColor: "#007AFF",
-    shadowOpacity: 0.8,
-    shadowRadius: 10,
-  },
-  description: {
-    fontSize: 17,
-    color: "#CBD5E0",
-    textAlign: "center",
-    lineHeight: 26,
-    fontWeight: "300",
-    marginBottom: 35,
-  },
-  exploreButton: {
-    width: "100%",
-    backgroundColor: "#fff",
-    padding: 20,
-    borderRadius: 18,
+  fullName: { fontSize: 24, fontWeight: "800", marginBottom: 4, textAlign: "center" },
+  email: { fontSize: 14, marginBottom: 20, textAlign: "center" },
+
+  divider: { width: "100%", height: 1, marginBottom: 16 },
+
+  infoGrid: { width: "100%" },
+  infoRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    shadowColor: "#fff",
-    shadowOpacity: 0.2,
-    shadowRadius: 15,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
   },
-  buttonText: {
-    color: "#000814",
-    fontWeight: "800",
-    fontSize: 18,
-    letterSpacing: 0.5,
+  infoLeft: { flexDirection: "row", alignItems: "center" },
+  infoLabel: { fontSize: 14 },
+  infoValue: { fontSize: 14, fontWeight: "600", flexShrink: 1, textAlign: "right", marginLeft: 8 },
+
+  signOutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 24,
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 14,
+    borderWidth: 1,
   },
-  logoutLink: {
-    marginTop: 25,
-  },
-  logoutText: {
-    color: "rgba(255, 255, 255, 0.4)",
-    fontSize: 14,
-    fontWeight: "500",
-    textDecorationLine: "underline",
-  },
+  signOutText: { color: "#FF4D4D", fontWeight: "600", fontSize: 15 },
 });
